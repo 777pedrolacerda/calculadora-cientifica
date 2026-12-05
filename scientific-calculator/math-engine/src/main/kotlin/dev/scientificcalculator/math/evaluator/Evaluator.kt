@@ -224,7 +224,7 @@ private class Evaluator(val mode: AngleMode, val variables: Map<String, BigDecim
             }
         }
     }
-    private fun logarithm(base: BigDecimal, argument: BigDecimal): BigDecimal {
+    private fun logarithm(base: BigDecimal, argument: BigDecimal): Value.Scalar {
         requireDomain(base > ZERO && base.compareTo(ONE) != 0, "Logarithm base must be positive and different from one")
         return approx(DecimalMath.ln(argument).over(DecimalMath.ln(base)))
     }
