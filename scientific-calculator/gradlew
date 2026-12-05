@@ -1,0 +1,25 @@
+#!/bin/sh
+# Bootstrap the pinned upstream wrapper on the first build.
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+jar="$root/gradle/wrapper/gradle-wrapper.jar"
+url=https://raw.githubusercontent.com/gradle/gradle/v8.11.1/gradle/wrapper/gradle-wrapper.jar
+expected=2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046
+
+digest() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum "$1" | cut -d ' ' -f 1
+    else
+        shasum -a 256 "$1" | cut -d ' ' -f 1
+    fi
+}
+
+if [ ! -f "$jar" ]; then
+    tmp=$(mktemp "$jar.XXXXXX")
+    trap 'rm -f "$tmp"' EXIT
+    curl --fail --silent --show-error --location --proto '=https' "$url" --output "$tmp"
+    [ "$(digest "$tmp")" = "$expected" ] || { echo "Gradle wrapper checksum mismatch" >&2; exit 1; }
+    mv -f "$tmp" "$jar"
+fi
+[ "$(digest "$jar")" = "$expected" ] || { echo "Gradle wrapper checksum mismatch" >&2; exit 1; }
+exec "${JAVA_HOME:+$JAVA_HOME/bin/}java" -classpath "$jar" org.gradle.wrapper.GradleWrapperMain "$@"
