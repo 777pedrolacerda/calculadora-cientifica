@@ -1,0 +1,66 @@
+name: Gerar APK Android
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: scientific-calculator
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Test and build
+        run: gradle --no-daemon :math-engine:test :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Verify signed APK
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk calculadora-cientifica.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose calculadora-cientifica.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: calculadora-cientifica
+          path: scientific-calculator/calculadora-cientifica.apk
+          if-no-files-found: error
+          retention-days: 30
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: calculadora-cientifica
+      - name: Publish test APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="android-teste-${GITHUB_RUN_NUMBER}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" calculadora-cientifica.apk --clobber
+          else
+            gh release create "$tag" calculadora-cientifica.apk --target "$GITHUB_SHA" --title "Calculadora científica — teste Android" --notes "APK de teste assinado com chave de depuração. Android 8.0 ou superior. Não destinado à Play Store. Para atualizar uma versão assinada com outra chave de teste, pode ser necessário desinstalar a anterior." --prerelease
+          fi
