@@ -10,6 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -82,7 +83,7 @@ private fun CalculatorScreen() {
         listOf("asin" to "asin(", "acos" to "acos(", "atan" to "atan(", "e" to "e"),
         listOf("√" to "sqrt(", "∛" to "cbrt(", "log" to "log(", "ln" to "ln("),
         listOf("x²" to "²", "xʸ" to "^", "(" to "(", ")" to ")"),
-        listOf("AC" to "AC", "DEL" to "DEL", "%" to "%", "÷" to "÷"),
+        listOf("Limpar" to "AC", "Apagar" to "DEL", "%" to "%", "÷" to "÷"),
         listOf("7" to "7", "8" to "8", "9" to "9", "×" to "×"),
         listOf("4" to "4", "5" to "5", "6" to "6", "−" to "-"),
         listOf("1" to "1", "2" to "2", "3" to "3", "+" to "+"),
@@ -104,14 +105,14 @@ private fun CalculatorScreen() {
             value = expression,
             onValueChange = { if (it.length <= 8192) expression = it },
             enabled = !busy,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag("expressao"),
             label = { Text("Expressão") },
             placeholder = { Text("Ex.: sin(30) + 2^3") },
             minLines = 1,
             maxLines = 3
         )
         Text("Resultado", style = MaterialTheme.typography.labelMedium)
-        Text(result, color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+        Text(result, modifier = Modifier.testTag("resultado"), color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.headlineMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for (item in listOf("Decimal", "Fração", "SCI", "ENG")) {
